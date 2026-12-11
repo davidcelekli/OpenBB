@@ -128,6 +128,20 @@ class TestClenow:
             first.coefficient * first.r2
         )
 
+    def test_predicted_is_in_price_units(self):
+        """On prices that grow by exactly 1% a bar, the best fit is the price itself."""
+        closes = [100.0 * 1.01**t for t in range(30)]
+        df = pd.DataFrame(
+            {"close": closes},
+            index=pd.date_range("2021-01-01", periods=30, freq="D", name="date"),
+        )
+        records = df_to_basemodel(df.reset_index())
+        result = clenow(ClenowQueryParams(data=records, period=20))
+        predicted = [row.predicted for row in result.results]
+        assert predicted == pytest.approx(closes[-20:], rel=1e-9)
+        assert result.results[0].r2 == pytest.approx(1.0)
+        assert result.results[0].coefficient == pytest.approx(1.01**252 - 1)
+
     def test_alternate_target(self, long_records):
         result = clenow(ClenowQueryParams(data=long_records, target="open", period=20))
         assert result.results

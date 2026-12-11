@@ -74,7 +74,8 @@ class ClenowData(Data):
     date : date | str
         Observation date.
     predicted : float, optional
-        Best-fit log-linear value at this date.
+        Best-fit price at this date from the log-linear regression, in the
+        units of ``target``.
     r2 : float
         R-squared of the regression fit on log prices.
     coefficient : float
@@ -85,7 +86,8 @@ class ClenowData(Data):
 
     date: datetime | dateType | str = Field(description="Observation date.")
     predicted: float | None = Field(
-        description="Best-fit log-linear value at this date."
+        description="Best-fit price at this date from the log-linear regression,"
+        " in the units of the target column."
     )
     r2: float = Field(description="R-squared of the regression fit on log prices.")
     coefficient: float = Field(
@@ -111,6 +113,8 @@ class ClenowData(Data):
 )
 def clenow(params: ClenowQueryParams) -> OBBject[list[ClenowData]]:
     """Calculate Clenow Volatility-Adjusted Momentum on log prices."""
+    from numpy import exp
+
     validate_data(params.data, params.period)
     df = basemodel_to_df(params.data, index=params.index)
     series = get_target_column(df, params.target)
@@ -122,7 +126,7 @@ def clenow(params: ClenowQueryParams) -> OBBject[list[ClenowData]]:
         out.append(
             ClenowData(
                 date=row["date"],
-                predicted=float(predictions.iloc[i]),
+                predicted=float(exp(predictions.iloc[i])),
                 r2=float(r2),
                 coefficient=float(coef),
                 annualized_coefficient=float(factor),
